@@ -86,6 +86,13 @@ each camera's own auto exposure among them. What ovrtx measures about itself is 
 | `format` | the capture folder as plain files: `meta.json`, poses, frames, scans, IMU, GNSS |
 | `sensorkit` | what the sensors on a stage are; GNSS and IMU maths |
 
+`examples/take_sensors.py` is the whole of it in one script: an Ouster and a camera on a
+machine in an earth-sim USD take, rendered, and written as a Rerun recording. It needs only `uv`:
+
+```text
+uv run https://raw.githubusercontent.com/TomGrimwood/darkroom/main/examples/take_sensors.py "<take>/take.usd"
+```
+
 ## Inside
 
 | Module | Does |
