@@ -19,8 +19,9 @@
 Needs only uv, on Linux or Windows: darkroom, ovrtx and the lidar come from the web.
 
 The roof is the top of the cab's body (`slew` on an excavator, else `chassis_tilt`): the lidar
-on its middle, the camera on a bracket at its front edge, looking ahead 25 deg down. The lidar
-is Isaac Sim's own asset, fetched from NVIDIA. Writes `<take>/sensors/<machine>_<time>/`: `run.usda` (the take with
+on its middle, the camera (1440 x 1440 at 15 Hz) on a bracket at its front edge, looking ahead
+25 deg down. The lidar is Isaac Sim's own asset, fetched from NVIDIA. Writes
+`<take>/sensors/<machine>_<time>/`: `run.usda` (the take with
 the sensors on, to open in Isaac Sim) and `capture/`: the camera's frames, the lidar's scans and
 `capture.rrd`, all of it and the machine moving as one Rerun recording
 (`uvx --from rerun-sdk==0.46.1 rerun capture.rrd`).
@@ -34,7 +35,7 @@ from pathlib import Path
 
 import numpy as np
 import usdsensors as us
-from pxr import Sdf, Usd, UsdGeom
+from pxr import Gf, Sdf, Usd, UsdGeom
 from rich.console import Console
 
 import darkroom
@@ -118,18 +119,35 @@ us.add(
     us.make_sensor(out / "os1_128.usda", "lidar", ouster),
     us.Pose(((x0 + x1) / 2, (y0 + y1) / 2, top + 0.1)),
 )
+
+
+def camera(file: Path, size: int = 1440, hz: float = 15.0, focal: float = 12.0) -> Path:
+    """A camera `size` pixels square at `hz`, 82 deg across: an OpenCV pinhole with no
+    distortion, which is how a camera says its size in pixels."""
+    stage = Usd.Stage.Open(str(us.make_sensor(file, "camera")))
+    prim, aperture = stage.GetDefaultPrim(), 20.955
+    lens = UsdGeom.Camera(prim)
+    lens.GetFocalLengthAttr().Set(focal)
+    lens.GetHorizontalApertureAttr().Set(aperture)
+    lens.GetVerticalApertureAttr().Set(aperture)
+    prim.GetAttribute("omni:sensor:tickRate").Set(hz)
+    prim.AddAppliedSchema("OmniLensDistortionOpenCvPinholeAPI")
+    prim.CreateAttribute("omni:lensdistortion:model", Sdf.ValueTypeNames.Token).Set("opencvPinhole")
+    at = "omni:lensdistortion:opencvPinhole:"
+    prim.CreateAttribute(at + "imageSize", Sdf.ValueTypeNames.Int2).Set(Gf.Vec2i(size, size))
+    f = focal * size / aperture
+    none = dict.fromkeys(
+        ("k1", "k2", "k3", "k4", "k5", "k6", "p1", "p2", "s1", "s2", "s3", "s4"), 0
+    )
+    for name, value in ({"fx": f, "fy": f, "cx": size / 2, "cy": size / 2} | none).items():
+        prim.CreateAttribute(at + name, Sdf.ValueTypeNames.Float).Set(value)
+    stage.Save()
+    return file
+
+
 us.add(
-    rig,
-    "front",
-    us.make_sensor(out / "front.usda", "camera"),
-    us.Pose((x1, (y0 + y1) / 2, top + 0.15), (65, 0, -90)),
+    rig, "front", camera(out / "front.usda"), us.Pose((x1, (y0 + y1) / 2, top + 0.15), (65, 0, -90))
 )
-for name, value in (
-    ("focalLength", 12.0),
-    ("horizontalAperture", 20.955),
-    ("verticalAperture", 11.787),
-):
-    us.change(rig, "front", name, value)
 
 run = Sdf.Layer.CreateNew(str(out / "run.usda"))
 run.subLayerPaths.append(take.resolve().as_posix())
