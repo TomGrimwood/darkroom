@@ -19,8 +19,8 @@
 Needs only uv, on Linux or Windows: darkroom, ovrtx and the lidar come from the web.
 
 The roof is the top of the cab's body (`slew` on an excavator, else `chassis_tilt`): the lidar
-on its middle, the camera at its front edge looking ahead, 15 deg down. The lidar is Isaac Sim's
-own asset, fetched from NVIDIA. Writes `<take>/sensors/<machine>_<time>/`: `run.usda` (the take with
+on its middle, the camera on a bracket at its front edge, looking ahead 25 deg down. The lidar
+is Isaac Sim's own asset, fetched from NVIDIA. Writes `<take>/sensors/<machine>_<time>/`: `run.usda` (the take with
 the sensors on, to open in Isaac Sim) and `capture/`: the camera's frames, the lidar's scans and
 `capture.rrd`, all of it and the machine moving as one Rerun recording
 (`uvx --from rerun-sdk==0.46.1 rerun capture.rrd`).
@@ -32,6 +32,7 @@ import urllib.request
 from datetime import datetime
 from pathlib import Path
 
+import numpy as np
 import usdsensors as us
 from pxr import Sdf, Usd, UsdGeom
 from rich.console import Console
@@ -61,12 +62,45 @@ machines = [
 ]
 machine = next(m for m in machines if args.machine.lower() in m.GetName().lower())
 cab = machine.GetChild("slew") or machine.GetChild("chassis_tilt")
-box = (
-    UsdGeom.BBoxCache(stage.GetStartTimeCode(), ["default", "render"])
-    .ComputeRelativeBound(cab, cab)
-    .ComputeAlignedRange()
-)
-(x0, y0, _), (x1, y1, top) = box.GetMin(), box.GetMax()
+
+
+def roof(body: Usd.Prim) -> tuple[float, float, float, float, float]:
+    """The roof in `body`'s frame (x0, y0, x1, y1, top): the highest upward-facing surface drawn
+    of at least half a square metre, so not a beacon's top, an exhaust's or a cable."""
+    t = stage.GetStartTimeCode()
+    to_body = UsdGeom.Xformable(body).ComputeLocalToWorldTransform(t).GetInverse()
+    triangles = []
+    for prim in Usd.PrimRange(body):
+        mesh = UsdGeom.Mesh(prim)
+        drawn = mesh and mesh.ComputeVisibility(t) != "invisible"  # not a collision box
+        if (
+            not drawn
+            or mesh.ComputePurpose() != "default"
+            or not (points := mesh.GetPointsAttr().Get(t))
+        ):
+            continue
+        to = np.array(UsdGeom.Xformable(prim).ComputeLocalToWorldTransform(t) * to_body)
+        p = (np.c_[np.array(points), np.ones(len(points))] @ to)[:, :3]
+        counts = np.array(mesh.GetFaceVertexCountsAttr().Get())
+        index = np.array(mesh.GetFaceVertexIndicesAttr().Get())
+        starts = np.r_[0, np.cumsum(counts)[:-1]]
+        for k in range(1, counts.max() - 1):  # each face as a fan of triangles
+            s = starts[counts > k + 1]
+            triangles.append(p[np.stack([index[s], index[s + k], index[s + k + 1]], 1)])
+    tri = np.concatenate(triangles)
+    normal = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+    area = np.linalg.norm(normal, axis=1) / 2
+    up = normal[:, 2] > 0.9 * 2 * area
+    tri, area, z = tri[up], area[up], tri[up][:, :, 2].mean(1)
+    for height in np.sort(z)[::-1]:
+        near = (z <= height + 0.05) & (z >= height - 0.15)  # a crowned roof whole
+        if area[near].sum() >= 0.5:
+            lo, hi = tri[near].reshape(-1, 3).min(0), tri[near].reshape(-1, 3).max(0)
+            return lo[0], lo[1], hi[0], hi[1], hi[2]
+    raise SystemExit(f"{body.GetPath()}: no roof found")
+
+
+x0, y0, x1, y1, top = roof(cab)
 
 out = take.parent / "sensors" / f"{machine.GetName()}_{datetime.now():%Y-%m-%d_%H-%M-%S}"
 out.mkdir(parents=True)
@@ -88,7 +122,7 @@ us.add(
     rig,
     "front",
     us.make_sensor(out / "front.usda", "camera"),
-    us.Pose((x1, (y0 + y1) / 2, top), (75, 0, -90)),
+    us.Pose((x1, (y0 + y1) / 2, top + 0.15), (65, 0, -90)),
 )
 for name, value in (
     ("focalLength", 12.0),
