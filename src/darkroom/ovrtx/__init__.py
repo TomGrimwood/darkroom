@@ -131,7 +131,7 @@ What was measured with ovrtx 0.7.0 and ovstage 0.4.0 (an RTX 5080, 16 GB), kept 
   renders a frame, and done by hand, not offered here.
 - AV1 off the GPU (`ovrtx:compression:type = "av1"` on a RenderVar, its QPs set: its
   `targetQuality` changed nothing): a 1280x960 frame in 90 kB at 28.9 dB of the picture
-  rendered, where the JPEG a capture writes, encoded to AV1 afterwards as sensors2rrd does,
+  rendered, where the JPEG a capture writes, encoded to AV1 afterwards as darkroom.rerun does,
   is 90 kB at 27.9 dB; the step no slower. Measured only: a capture keeps JPEGs.
 - ovrtx sends NVIDIA a report as it starts and uploads crash dumps unless told not to: a
   capture's process is told (`launchers.OVRTX_ENVIRONMENT`, `OVRTXBackend`).

@@ -5,7 +5,7 @@ trajectories or any app: whoever uses it hands it a stage (strider composes one 
 
 - Its interface is `darkroom/__init__.py`'s `__all__`, and nothing else: users import from
   `darkroom` (and `darkroom.format`, `darkroom.sensorkit`, `darkroom.board`,
-  `darkroom.terminal`), never its other modules. Importing `darkroom` loads no USD.
+  `darkroom.terminal`, `darkroom.rerun`, `darkroom.mounts`), never its other modules. Importing `darkroom` loads no USD.
 - A capture's options are one frozen `Options`, its progress typed `events` (sent from the
   renderer's process as plain data, read back by `board`). A new option or event goes there, not in kwargs or
   string keys.

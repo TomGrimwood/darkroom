@@ -1,6 +1,6 @@
 [project]
 name = "darkroom"
-version = "0.1.3"
+version = "0.2.0"
 description = "A stage's sensors rendered into capture folders: cameras, lidars and skies by NVIDIA's ovrtx, poses, IMUs and GNSS worked out with USD."
 license = "Apache-2.0"
 requires-python = ">=3.12"
@@ -19,9 +19,13 @@ dependencies = [
     "ovstage==0.4.0.1794520352",
 ]
 
+[project.optional-dependencies]
+# `darkroom.rerun`: a capture folder as a Rerun recording, its cameras encoded to AV1.
+rerun = ["rerun-sdk==0.42.0", "av>=14"]
+
 [dependency-groups]
 # import-linter for the import rules.
-dev = ["pytest>=8", "import-linter>=2.1", "ruff>=0.14", "ty>=0.0.1a20"]
+dev = ["darkroom[rerun]", "pandas>=2", "pytest>=8", "import-linter>=2.1", "ruff>=0.14", "ty>=0.0.1a20"]
 
 [tool.uv.sources]
 usdsensors = { git = "https://github.com/TomGrimwood/usdsensors", tag = "v0.1.0" }
@@ -102,6 +106,19 @@ type = "forbidden"
 source_modules = ["darkroom.renderers", "darkroom.run", "darkroom.share", "darkroom.stills", "darkroom.options", "darkroom.eyes", "darkroom.frames", "darkroom.outcome", "darkroom.looks", "darkroom.ovrtx.ovrtx_renderer_cfg", "darkroom.ovrtx.ovrtx_usd", "darkroom.ovrtx.settings"]
 forbidden_modules = ["ovrtx", "ovstage"]
 allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "the Rerun writer reads capture folders (darkroom.format) and nothing of making them"
+type = "forbidden"
+source_modules = ["darkroom.rerun", "darkroom.mounts"]
+forbidden_modules = ["pxr", "ovrtx", "ovstage", "darkroom.run", "darkroom.share", "darkroom.truth", "darkroom.sensorkit", "darkroom.renderers", "darkroom.ovrtx", "darkroom.process", "darkroom.surroundings", "darkroom.skies"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "mounts is plain numpy: it knows nothing of darkroom"
+type = "forbidden"
+source_modules = ["darkroom.mounts"]
+forbidden_modules = ["darkroom.format", "darkroom.rerun", "rerun"]
 
 [tool.ty.analysis]
 # USD is C++ bindings without usable type information: check our code, not theirs.

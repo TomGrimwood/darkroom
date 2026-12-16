@@ -100,6 +100,8 @@ each camera's own auto exposure among them. What ovrtx measures about itself is 
 | `renderers/once.py`, `renderers/outfit.py` | cameras as the window plays once, as many on as the GPU has room for; each camera made ready, where it is at a time |
 | `looks`, `presets` | how cameras are rendered: RTX presets |
 | `truth`, `skies`, `surroundings` | poses, IMU, true GNSS fixes (antenna and tip), how much sky each antenna saw, and the scenery near the way |
+| `rerun` (`darkroom[rerun]`) | a capture folder as one Rerun recording, laid out to be looked at: `darkroom.rerun.write(capture, "capture.rrd")` |
+| `mounts` | poses over time as a tree of frames: which sensors ride rigidly on which body, found from their poses |
 
 ## Checks
 
