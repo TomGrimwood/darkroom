@@ -65,7 +65,7 @@ wheels = [
 
 [[package]]
 name = "darkroom"
-version = "0.2.0"
+version = "0.2.1"
 source = { editable = "." }
 dependencies = [
     { name = "filelock" },
@@ -108,7 +108,7 @@ requires-dist = [
     { name = "ovstage", specifier = "==0.4.0.1794520352" },
     { name = "pillow", specifier = ">=10" },
     { name = "pymap3d", specifier = ">=3" },
-    { name = "rerun-sdk", marker = "extra == 'rerun'", specifier = "==0.42.0" },
+    { name = "rerun-sdk", marker = "extra == 'rerun'", specifier = "==0.46.1" },
     { name = "rich", specifier = ">=14" },
     { name = "usd-core", specifier = ">=25.5" },
     { name = "usdsensors", git = "https://github.com/TomGrimwood/usdsensors?tag=v0.1.0" },
@@ -727,7 +727,7 @@ wheels = [
 
 [[package]]
 name = "rerun-sdk"
-version = "0.42.0"
+version = "0.46.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "attrs" },
@@ -738,10 +738,10 @@ dependencies = [
     { name = "typing-extensions" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/96/fb/ee9912a1b02e5cadb620f03e1929423b9adad8e9bad28a4f6e6f8084244c/rerun_sdk-0.42.0-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:2cbe1850adb945d0a2a15970fd4edbec21d11b47149bf99a79531df1a8eddaf1", size = 156192261, upload-time = "2026-11-04T17:49:56.94Z" },
-    { url = "https://files.pythonhosted.org/packages/87/a0/cfbd20cabf404c61a25087a9e732a0948bfb15a888363a1b89e4787475ac/rerun_sdk-0.42.0-cp311-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:c43c7af4745b60d68b4df697314a77d8c86b35aae7f2156cd83119950c524061", size = 169218134, upload-time = "2026-11-04T17:50:03.097Z" },
-    { url = "https://files.pythonhosted.org/packages/47/36/28662afa2c8a3431bc6b323cfcb63706d386bfd0bf06a30fac598f54c1fa/rerun_sdk-0.42.0-cp311-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:85c0b26c624774a953f9e5c62acfbe15d7f81a75c5db6fbe606c9ae5940344c4", size = 173971930, upload-time = "2026-11-04T17:50:11.619Z" },
-    { url = "https://files.pythonhosted.org/packages/df/d8/9a8b2da6bc74a4b827126d36193f74b80a76ca3e7d3649947d10a97fd3d7/rerun_sdk-0.42.0-cp311-abi3-win_amd64.whl", hash = "sha256:1345743ddc258299c717738c6b1d8732ed5053d879905d1c11c62e629b94f60a", size = 151647889, upload-time = "2026-11-04T17:50:18.611Z" },
+    { url = "https://files.pythonhosted.org/packages/a3/7a/2a06f323734284f7178830c2d7336ab08daabf3057e8bbe4d07bbd55b53f/rerun_sdk-0.46.1-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:caa4f72fff94175d7e341c0e736d080f21390a08e874b5fa7aa67b0e74c628bf", size = 167068038, upload-time = "2026-12-11T15:53:38.033Z" },
+    { url = "https://files.pythonhosted.org/packages/2b/fc/4b763936e829698f44e59de73eb746245784ccdcbdf84bad2588ce3ca9aa/rerun_sdk-0.46.1-cp310-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:44e6ac44c51d938faf106c7c7b08f4245e523801d8c635310643a08453e5664b", size = 181329400, upload-time = "2026-12-11T15:53:46.541Z" },
+    { url = "https://files.pythonhosted.org/packages/45/a1/c0fcc3e716a772c7569acc8ac73447524c6ae2cb5b69a594001294d3a7fe/rerun_sdk-0.46.1-cp310-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:37204db80129e99534648adb9893e3231008b9b1187fbd4673f081b05a0b3eec", size = 185698714, upload-time = "2026-12-11T15:53:54.775Z" },
+    { url = "https://files.pythonhosted.org/packages/56/49/38eee5bec8ebd41a81c805a4426940edb33891aa03f7f334b450998e0924/rerun_sdk-0.46.1-cp310-abi3-win_amd64.whl", hash = "sha256:83b4c420b69cae811ec8a28fc8897cc00e25738489786dfa24eeb9edb4470e7f", size = 161598968, upload-time = "2026-12-11T15:54:01.366Z" },
 ]
 
 [[package]]

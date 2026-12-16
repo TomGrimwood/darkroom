@@ -1,6 +1,6 @@
 [project]
 name = "darkroom"
-version = "0.2.0"
+version = "0.2.1"
 description = "A stage's sensors rendered into capture folders: cameras, lidars and skies by NVIDIA's ovrtx, poses, IMUs and GNSS worked out with USD."
 license = "Apache-2.0"
 requires-python = ">=3.12"
@@ -21,7 +21,7 @@ dependencies = [
 
 [project.optional-dependencies]
 # `darkroom.rerun`: a capture folder as a Rerun recording, its cameras encoded to AV1.
-rerun = ["rerun-sdk==0.42.0", "av>=14"]
+rerun = ["rerun-sdk==0.46.1", "av>=14"]
 
 [dependency-groups]
 # import-linter for the import rules.
