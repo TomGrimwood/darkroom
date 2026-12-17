@@ -18,9 +18,10 @@
 
 Needs only uv, on Linux or Windows: darkroom, ovrtx and the lidar come from the web.
 
-The roof is the top of the cab's body (`slew` on an excavator, else `chassis_tilt`): the lidar
-on its middle, the camera (1440 x 1440 at 15 Hz) on a bracket at its front edge, looking ahead
-25 deg down. The lidar is Isaac Sim's own asset, fetched from NVIDIA. Writes
+The roof is the top of the cab's body (`slew` on an excavator, else `chassis_tilt`): both stand
+on a bracket half a metre ahead of its front edge and over it, to see past the bonnet and down
+in front of a blade. The lidar is tipped 30 deg down, the camera (1440 x 1440 at 15 Hz), under
+it, 25 deg. The lidar is Isaac Sim's own asset, fetched from NVIDIA. Writes
 `<take>/sensors/<machine>_<time>/`: `run.usda` (the take with
 the sensors on, to open in Isaac Sim) and `capture/`: the camera's frames, the lidar's scans and
 `capture.rrd`, all of it and the machine moving as one Rerun recording
@@ -103,6 +104,12 @@ def roof(body: Usd.Prim) -> tuple[float, float, float, float, float]:
 
 x0, y0, x1, y1, top = roof(cab)
 
+# Where the sensors stand: the end of a bracket off the roof's front edge, m. A lidar that sees
+# 22.5 deg down, level on the middle of a D71's roof, had no ground in its first 8 m ahead of the
+# blade; from here, tipped down, it has nearly all of it from 1 m ahead.
+AHEAD, OVER, TIPPED = 0.5, 0.5, 30.0
+at = (x1 + AHEAD, (y0 + y1) / 2, top + OVER)
+
 out = take.parent / "sensors" / f"{machine.GetName()}_{datetime.now():%Y-%m-%d_%H-%M-%S}"
 out.mkdir(parents=True)
 console = Console()
@@ -117,7 +124,7 @@ us.add(
     rig,
     "os1_128",
     us.make_sensor(out / "os1_128.usda", "lidar", ouster),
-    us.Pose(((x0 + x1) / 2, (y0 + y1) / 2, top + 0.1)),
+    us.Pose(at, (0, TIPPED, 0)),
 )
 
 
@@ -146,7 +153,10 @@ def camera(file: Path, size: int = 1440, hz: float = 15.0, focal: float = 12.0) 
 
 
 us.add(
-    rig, "front", camera(out / "front.usda"), us.Pose((x1, (y0 + y1) / 2, top + 0.15), (65, 0, -90))
+    rig,
+    "front",
+    camera(out / "front.usda"),
+    us.Pose((at[0], at[1], at[2] - 0.15), (65, 0, -90)),
 )
 
 run = Sdf.Layer.CreateNew(str(out / "run.usda"))
