@@ -16,12 +16,14 @@
     uv run https://raw.githubusercontent.com/TomGrimwood/darkroom/main/examples/take_sensors.py \
         <take>/take.usd [--machine D71] [--window 20 25]
 
-Needs only uv, on Linux or Windows: darkroom, ovrtx and the lidar come from the web.
+Needs only uv, git and the take's folder, on Linux or Windows with an RTX card: Python, darkroom,
+ovrtx and the lidar come from the web, with no login and no other file of this machine.
 
-The roof is the top of the cab's body (`slew` on an excavator, else `chassis_tilt`): both stand
-on a bracket half a metre ahead of its front edge and over it, to see past the bonnet and down
-in front of a blade. The lidar is tipped 30 deg down, the camera (1440 x 1440 at 15 Hz), under
-it, 25 deg. The lidar is Isaac Sim's own asset, fetched from NVIDIA. Writes
+They stand on the machine's `mount_lidar` and `mount_camera`, the sites `mount.lidar` and
+`mount.camera` of its MuJoCo model: X the way each looks, Z its top. In a take with neither they
+stand on a bracket half a metre ahead of the roof's front edge and over it, to see past the bonnet
+and down in front of a blade: the lidar tipped 30 deg down, the camera (1440 x 1440 at 15 Hz),
+under it, 25 deg. The lidar is Isaac Sim's own asset, fetched from NVIDIA. Writes
 `<take>/sensors/<machine>_<time>/`: `run.usda` (the take with
 the sensors on, to open in Isaac Sim) and `capture/`: the camera's frames, the lidar's scans and
 `capture.rrd`, all of it and the machine moving as one Rerun recording
@@ -102,30 +104,40 @@ def roof(body: Usd.Prim) -> tuple[float, float, float, float, float]:
     raise SystemExit(f"{body.GetPath()}: no roof found")
 
 
-x0, y0, x1, y1, top = roof(cab)
+def mount(name: str) -> Usd.Prim | None:
+    """The machine's mount of that name, whichever of its bodies it is on."""
+    return next((p for p in Usd.PrimRange(machine) if p.GetName() == name), None)
+
 
 # Where the sensors stand: the end of a bracket off the roof's front edge, m. A lidar that sees
 # 22.5 deg down, level on the middle of a D71's roof, had no ground in its first 8 m ahead of the
 # blade; from here, tipped down, it has nearly all of it from 1 m ahead.
-AHEAD, OVER, TIPPED = 0.5, 0.5, 30.0
-at = (x1 + AHEAD, (y0 + y1) / 2, top + OVER)
+AHEAD, OVER = 0.5, 0.5
+
+
+def stand(name: str, under: float, down: float) -> tuple[Sdf.Path, us.Pose]:
+    """What a sensor rides on, and where its mount (X ahead, Z up) is on that: the machine's own,
+    else the bracket's end, `under` it and tipped `down`."""
+    if on := mount(name):
+        return on.GetPath(), us.Pose()
+    _, y0, x1, y1, top = roof(cab)
+    return cab.GetPath(), us.Pose((x1 + AHEAD, (y0 + y1) / 2, top + OVER - under), (0, down, 0))
+
+
+lidar_on, lidar_at = stand("mount_lidar", 0.0, 30.0)
+camera_on, camera_at = stand("mount_camera", 0.15, 25.0)
 
 out = take.parent / "sensors" / f"{machine.GetName()}_{datetime.now():%Y-%m-%d_%H-%M-%S}"
 out.mkdir(parents=True)
 console = Console()
 console.print(
-    f"[bold]{machine.GetName()}[/] in {take}: roof at {top:.2f} m, {stage.GetEndTimeCode() / stage.GetTimeCodesPerSecond():.1f} s"
+    f"[bold]{machine.GetName()}[/] in {take}: lidar on {lidar_on.name}, {stage.GetEndTimeCode() / stage.GetTimeCodesPerSecond():.1f} s"
 )
 with console.status("Ouster OS1-128 from NVIDIA's Isaac assets"):
     ouster = out / Path(OUSTER).name
     urllib.request.urlretrieve(OUSTER, ouster)
-rig = us.new_rig(out / "roof.usda")
-us.add(
-    rig,
-    "os1_128",
-    us.make_sensor(out / "os1_128.usda", "lidar", ouster),
-    us.Pose(at, (0, TIPPED, 0)),
-)
+lidar = us.new_rig(out / "lidar.usda")
+us.add(lidar, "os1_128", us.make_sensor(out / "os1_128.usda", "lidar", ouster), lidar_at)
 
 
 def camera(file: Path, size: int = 1440, hz: float = 15.0, focal: float = 12.0) -> Path:
@@ -152,22 +164,24 @@ def camera(file: Path, size: int = 1440, hz: float = 15.0, focal: float = 12.0) 
     return file
 
 
+# A camera looks down its own -Z, +Y up: turned to look along its mount's X, Z up. Its tip down
+# about the mount's Y comes off the first of the turns.
+front = us.new_rig(out / "camera.usda")
+tipped = camera_at.rotate[1]
 us.add(
-    rig,
-    "front",
-    camera(out / "front.usda"),
-    us.Pose((at[0], at[1], at[2] - 0.15), (65, 0, -90)),
+    front, "front", camera(out / "front.usda"), us.Pose(camera_at.translate, (90 - tipped, 0, -90))
 )
 
 run = Sdf.Layer.CreateNew(str(out / "run.usda"))
-run.subLayerPaths.append(take.resolve().as_posix())
+run.subLayerPaths.append(f"../../{take.name}")
 run.pseudoRoot.SetInfo("upAxis", "Z"), run.pseudoRoot.SetInfo("metersPerUnit", 1.0)
 run.timeCodesPerSecond, run.startTimeCode, run.endTimeCode = (
     stage.GetTimeCodesPerSecond(),
     stage.GetStartTimeCode(),
     stage.GetEndTimeCode(),
 )
-us.attach(run, rig, cab.GetPath(), "roof")
+us.attach(run, lidar, lidar_on, "lidar")
+us.attach(run, front, camera_on, "camera")
 run.Save()
 
 
