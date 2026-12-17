@@ -169,7 +169,8 @@ def call(
     `KEPT` calls' are kept), which starts with the command that makes the same call again. The
     first progress is "starting <name>", its `extra` the target and the log's path. `on_start`
     is handed a `Stopper` as it starts. `env` is set in the process's environment over the
-    caller's own.
+    caller's own. It runs in `LOGS`, not the caller's folder, as NVIDIA's driver drops a
+    `ucode.elf` where it runs: paths in `args` and `kwargs` are whole ones.
     Raises `Failed` when it does not finish, or when it says the GPU's memory ran out
     (`OUT_OF_GPU`): it would go on rendering black, so it is killed then.
     """
@@ -201,6 +202,7 @@ def call(
             encoding="utf-8",
             errors="replace",
             env=environment,
+            cwd=LOGS,
         ) as process,
     ):
         assert process.stdout is not None
